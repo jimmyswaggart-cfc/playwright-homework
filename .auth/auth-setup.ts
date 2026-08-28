@@ -1,7 +1,10 @@
 import { chromium, type FullConfig } from '@playwright/test';
+import dotenv from 'dotenv';
 
 const fs = require('fs').promises;
 const filePath = '.auth/user.json';
+
+dotenv.config();
 
 async function browserAuthorize(config: FullConfig){
     const { baseURL, storageState } = config.projects[0].use;
@@ -30,8 +33,13 @@ async function browserAuthorize(config: FullConfig){
 
     await page.goto(baseURL!)
     if(await page.locator('.login').isVisible()){
-        await page.locator('#username').fill(process.env.EMAIL!)
-        await page.locator('#password').fill(process.env.PASSWORD!)
+        const { EMAIL, PASSWORD } = process.env;
+        if (!EMAIL || !PASSWORD) {
+            throw new Error('Missing EMAIL or PASSWORD. Create a .env file from .env-SAMPLE and add your Petclinic credentials.');
+        }
+
+        await page.locator('#username').fill(EMAIL)
+        await page.locator('#password').fill(PASSWORD)
         await page.getByRole('button', { name: 'Continue' }).click()
     }
     const tokenResponse = await page.waitForResponse("**/token")
